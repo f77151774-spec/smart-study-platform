@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصتك الذكية للدراسة</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <script src="https://unpkg.com"></script>
+    <style>
+        :root {
+            --primary: #4f46e5; --primary-light: #eef2ff; --bg: #f8fafc;
+            --card: #ffffff; --border: #e2e8f0; --text: #1e293b; --muted: #64748b;
+            --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Tajawal', sans-serif; }
+        body { background: var(--bg); color: var(--text); line-height: 1.6; min-height: 100vh; display: flex; flex-direction: column; }
+        header { background: var(--card); border-bottom: 1px solid var(--border); padding: 1rem 5%; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; position: sticky; top: 0; z-index: 100; }
+        .logo { display: flex; align-items: center; gap: 0.6rem; font-weight: 800; font-size: 1.4rem; color: var(--primary); cursor: pointer; }
+        .flex-wrap { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+        .between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem; }
+        .btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 1rem; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .btn:hover { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+        .btn-primary { background: var(--primary); color: white; border-color: var(--primary); }
+        .btn-primary:hover { background: #4338ca; color: white; }
+        .btn-danger { color: var(--danger); border-color: #fecaca; }
+        .btn-danger:hover { background: #fef2f2; }
+        .btn i { width: 17px; height: 17px; }
+        main { flex: 1; width: 100%; max-width: 1050px; margin: 2rem auto; padding: 0 1rem; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+        .stream-bar { background: var(--primary-light); border-color: #c7d2fe; }
+        .input-group { display: flex; gap: 0.5rem; flex: 1; min-width: 250px; }
+        input[type="text"], select, textarea { padding: 0.65rem 0.9rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; background: white; color: var(--text); width: 100%; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; margin-top: 1rem; }
+        .subject-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; justify-content: space-between; }
+        .subject-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+        .badge { display: inline-block; font-size: 0.75rem; padding: 0.2rem 0.6rem; border-radius: 20px; background: var(--primary-light); color: var(--primary); font-weight: 700; margin-top: 0.5rem; width: fit-content; }
+        .status-dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+        .status-hard { background: var(--danger); }
+        .status-medium { background: var(--warning); }
+        .status-easy { background: var(--success); }
+        .tabs { display: flex; gap: 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.8rem; margin-bottom: 1.2rem; flex-wrap: wrap; }
+        .tab-btn { padding: 0.5rem 1rem; border-radius: 8px; border: none; background: transparent; color: var(--muted); font-weight: 700; cursor: pointer; }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .blur-mode textarea { filter: blur(6px); user-select: none; transition: filter 0.3s; }
+        .blur-mode textarea:hover { filter: blur(0); }
+        .mindmap-tree { display: flex; flex-direction: column; align-items: center; margin-top: 1.5rem; padding: 1.5rem; background: #f8fafc; border-radius: 10px; border: 1px dashed #cbd5e1; }
+        .mm-root { background: var(--primary); color: white; padding: 0.7rem 1.8rem; border-radius: 8px; font-weight: 700; font-size: 1.1rem; position: relative; }
+        .mm-root::after { content: ''; position: absolute; bottom: -20px; left: 50%; width: 2px; height: 20px; background: var(--primary); }
+        .mm-branches { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; margin-top: 20px; padding-top: 15px; border-top: 2px solid var(--primary); width: 100%; }
+        .mm-node { background: white; border: 1px solid var(--primary); border-right: 4px solid var(--primary); padding: 0.7rem 1rem; border-radius: 8px; min-width: 160px; max-width: 260px; font-size: 0.9rem; font-weight: 600; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); display: none; justify-content: center; align-items: center; z-index: 1000; padding: 1rem; }
+        .modal { background: white; border-radius: 12px; max-width: 550px; width: 100%; padding: 1.8rem; max-height: 85vh; overflow-y: auto; }
+        .dua-box { background: var(--primary-light); padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border-right: 4px solid var(--primary); }
+        footer { background: var(--card); border-top: 1px solid var(--border); text-align: center; padding: 1.2rem; font-size: 0.9rem; color: var(--muted); margin-top: auto; }
+        .print-footer { display: none; }
+        @media print {
+            header, .no-print, footer, .btn, .tabs, audio { display: none !important; }
+            body { background: white; color: black; }
+            main { margin: 0; max-width: 100%; padding: 0; }
+            .card { border: none; box-shadow: none; padding: 0; }
+            textarea { border: none; resize: none; padding: 0; font-size: 1rem; line-height: 1.8; height: auto !important; }
+            .print-section { display: block !important; margin-bottom: 1.5rem; page-break-inside: avoid; }
+            .print-section h4 { border-bottom: 1.5px solid #000; padding-bottom: 4px; margin-bottom: 8px; font-size: 1.1rem; }
+            .mm-root { background: white !important; color: black !important; border: 2px solid black !important; }
+            .mm-node { border: 1px solid black !important; }
+            .print-footer { display: block !important; position: fixed; bottom: 0; left: 0; right: 0; text-align: center; font-size: 0.85rem; color: #475569; border-top: 1px solid #cbd5e1; padding-top: 6px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="no-print">
+        <div class="logo" onclick="goHome()"><i data-lucide="graduation-cap"></i><span>منصتك الذكية</span></div>
+        <div class="flex-wrap">
+            <button class="btn" onclick="openModal('goalModal')"><i data-lucide="target"></i> هدف المنصة</button>
+            <button class="btn" onclick="openModal('duaModal')"><i data-lucide="book-open"></i> أدعية المراجعة</button>
+            <button class="btn" onclick="exportData()"><i data-lucide="download"></i> حفظ نسخة</button>
+            <label class="btn"><i data-lucide="upload"></i> استيراد<input type="file" accept=".json" style="display:none" onchange="importData(event)"></label>
+        </div>
+    </header>
+
+    <main>
+        <section id="homeView">
+            <div class="card stream-bar between">
+                <div class="flex-wrap">
+                    <i data-lucide="award" style="color:var(--primary)"></i>
+                    <strong>الشعبة الدراسية:</strong>
+                    <span id="currentStreamDisplay" style="color:var(--primary); font-weight:800;">غير محددة</span>
+                </div>
+                <div class="input-group" style="max-width: 380px;">
+                    <input type="text" id="streamInput" placeholder="اكتب شعبتك (مثلاً: علوم تجريبية)">
+                    <button class="btn btn-primary" onclick="saveStream()">حفظ</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="flex-wrap" style="margin-bottom:0.5rem;"><i data-lucide="folder-plus" style="color:var(--primary)"></i> إضافة مادة دراسية جديدة</h3>
+                <p style="font-size:0.85rem; color:var(--muted); margin-bottom:0.8rem;">اكتب اسم المادة (فلسفة، تاريخ وجغرافيا، شريعة، رياضيات، فيزياء، علوم، فرنسية، أدب، هندسة، فنون...) وسيتعرف الموقع على أقسامها تلقائياً.</p>
+                <div class="input-group">
+                    <input type="text" id="subjectInput" placeholder="اسم المادة...">
+                    <button class="btn btn-primary" onclick="addSubject()"><i data-lucide="plus"></i> إضافة المادة</button>
+                </div>
+                <div class="grid" id="subjectsGrid"></div>
+            </div>
+        </section>
+
+        <section id="subjectView" style="display:none;">
+            <div class="between" style="margin-bottom:1rem;">
+                <button class="btn" onclick="goHome()"><i data-lucide="arrow-right"></i> رجوع للمواد</button>
+                <h2 id="activeSubjectTitle" style="color:var(--primary);"></h2>
+                <span id="activeSubjectBadge" class="badge"></span>
+            </div>
+            <div class="card">
+                <div class="input-group">
+                    <input type="text" id="unitInput" placeholder="عنوان الوحدة أو الدرس أو المقالة...">
+                    <button class="btn btn-primary" onclick="addUnit()"><i data-lucide="plus"></i> إضافة وحدة</button>
+                </div>
+                <div class="grid" id="unitsGrid"></div>
+            </div>
+        </section>
+
+        <section id="unitView" style="display:none;">
+            <div class="no-print between" style="margin-bottom:1rem;">
+                <button class="btn" onclick="backToSubject()"><i data-lucide="arrow-right"></i> رجوع للوحدات</button>
+                <div class="flex-wrap">
+                    <button class="btn" id="blurToggleBtn" onclick="toggleBlurMode()"><i data-lucide="eye-off"></i> اختبر نفسك</button>
+                    <button class="btn btn-primary" onclick="window.print()"><i data-lucide="printer"></i> طباعة المذكرة</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div style="border-bottom: 2px solid var(--primary-light); padding-bottom: 1rem; margin-bottom: 1.2rem;">
+                    <small id="printMeta" style="color:var(--muted); font-weight:700;"></small>
+                    <h2 id="activeUnitTitle"></h2>
+                </div>
+
+                <div id="philoOptions" style="display:none; margin-bottom:1.2rem;">
+                    <label style="font-weight:700; display:block; margin-bottom:0.4rem;">نوع المقالة الفلسفية:</label>
+                    <select id="philoType" onchange="saveCurrentUnit()">
+                        <option value="جدلية">مقالة جدلية</option>
+                        <option value="استقصاء بالوضع">استقصاء بالوضع</option>
+                        <option value="استقصاء بالرفع">استقصاء بالرفع</option>
+                        <option value="مقارنة">مقارنة</option>
+                        <option value="تحليل نص">تحليل نص</option>
+                    </select>
+                </div>
+
+                <div class="tabs no-print" id="smartTabs"></div>
+                <div id="tabContents"></div>
+
+                <div class="no-print" style="margin-top:1.5rem; padding-top:1rem; border-top:1px solid var(--border);">
+                    <label class="flex-wrap" style="font-weight:700; margin-bottom:0.6rem;"><i data-lucide="mic" style="color:var(--primary)"></i> اشرح الدرس بصوتك (لترسيخ الفهم):</label>
+                    <div class="flex-wrap">
+                        <button class="btn btn-primary" id="recordBtn" onclick="toggleRecording()"><i data-lucide="mic"></i> بدء التسجيل</button>
+                        <button class="btn btn-danger" id="deleteAudioBtn" style="display:none;" onclick="deleteAudio()"><i data-lucide="trash-2"></i> حذف الصوت</button>
+                    </div>
+                    <div id="audioPlayerContainer" class="flex-wrap" style="margin-top:0.8rem; display:none;">
+                        <audio id="audioPlayback" controls></audio>
+                        <button class="btn" onclick="changeSpeed()" id="speedBtn">السرعة: 1x</button>
+                    </div>
+                </div>
+
+                <div class="no-print" style="margin-top:1.2rem;">
+                    <label style="font-weight:700; display:block; margin-bottom:0.6rem;">تقييمك الذاتي للاستيعاب:</label>
+                    <div class="flex-wrap">
+                        <button class="btn" onclick="setStatus('hard')" id="btn-hard"><span class="status-dot status-hard"></span> صعبة (تحتاج مراجعة)</button>
+                        <button class="btn" onclick="setStatus('medium')" id="btn-medium"><span class="status-dot status-medium"></span> متوسطة</button>
+                        <button class="btn" onclick="setStatus('easy')" id="btn-easy"><span class="status-dot status-easy"></span> مفهومة 100%</button>
+                    </div>
+                </div>
+
+                <div style="margin-top:2rem; padding-top:1.2rem; border-top:2px solid var(--border);">
+                    <h3 class="flex-wrap" style="margin-bottom:0.8rem;"><i data-lucide="git-fork" style="color:var(--primary)"></i> المخطط الذهني والتفرعات</h3>
+                    <div class="no-print" style="display:grid; gap:0.6rem; margin-bottom:1rem;">
+                        <input type="text" id="mmTitleInput" placeholder="عنوان المخطط الرئيسي..." oninput="updateMindMap()">
+                        <textarea id="mmNodesInput" rows="3" placeholder="اكتب كل فرع أو مرحلة في سطر جديد ليتم رسمها تلقائياً..." oninput="updateMindMap()"></textarea>
+                    </div>
+                    <div id="mindMapRender"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div class="modal-overlay no-print" id="goalModal" onclick="closeModal(event, 'goalModal')">
+        <div class="modal">
+            <div class="between" style="margin-bottom:1rem;">
+                <h3 class="flex-wrap" style="color:var(--primary);"><i data-lucide="target"></i> الهدف من المنصة</h3>
+                <button class="btn" onclick="document.getElementById('goalModal').style.display='none'">إغلاق</button>
+            </div>
+            <p style="margin-bottom:0.8rem; font-weight:600;">
+                الهدف الأساسي من هذه المنصة هو <span style="color:var(--primary);">التعلم الذاتي وطباعة ما فهمته ودرسته للمراجعة</span>؛ حيث يصبح التلميذ هو "الأستاذ" الذي يشرح ويلخص بأسلوبه الخاص بعيداً عن التلقين الجاهز.
+            </p>
+            <ul style="padding-right:1.2rem; color:var(--muted); line-height:1.8;">
+                <li>حرية تامة في إضافة شعبتك وموادك ووحداتك حسب التدرجات الوزارية.</li>
+                <li>تتكيف المنصة تلقائياً مع طبيعة كل مادة (فلسفة، لغات، تاريخ، شريعة، مواد علمية...).</li>
+                <li>تسجيل شرحك صوتياً لترسيخ الفهم العميق ومراجعته بسرعة.</li>
+                <li>تحويل أفكارك إلى مخططات شجرية ومذكرات منظمة جاهزة للطباعة والمراجعة النهائية.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="modal-overlay no-print" id="duaModal" onclick="closeModal(event, 'duaModal')">
+        <div class="modal">
+            <div class="between" style="margin-bottom:1rem;">
+                <h3 class="flex-wrap" style="color:var(--primary);"><i data-lucide="book-open"></i> أدعية المراجعة والامتحان</h3>
+                <button class="btn" onclick="document.getElementById('duaModal').style.display='none'">إغلاق</button>
+            </div>
+            <div class="dua-box">
+                <h4 style="color:var(--primary); margin-bottom:0.3rem;">دعاء بداية المذاكرة</h4>
+                <p>اللهم إني أسألك فهم النبيين وحفظ المرسلين والملائكة المقربين، اللهم اجعل ألسنتنا عامرة بذكرك وقلوبنا بخشيتك.</p>
+            </div>
+            <div class="dua-box">
+                <h4 style="color:var(--primary); margin-bottom:0.3rem;">دعاء استصعاب الفهم</h4>
+                <p>اللهم لا سهل إلا ما جعلته سهلاً، وأنت تجعل الحزن إذا شئت سهلاً، يا حي يا قيوم برحمتك أستغيث.</p>
+            </div>
+            <div class="dua-box" style="margin-bottom:0;">
+                <h4 style="color:var(--primary); margin-bottom:0.3rem;">دعاء دخول الامتحان</h4>
+                <p>ربّ أدخلني مدخل صدق وأخرجني مخرج صدق واجعل لي من لدنك سلطاناً نصيراً، ربّ اشرح لي صدري ويسّر لي أمري.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let appData = JSON.parse(localStorage.getItem('bacSmartData')) || { stream: '', subjects: [] };
+        let currentSubjectId = null, currentUnitId = null, activeTabIndex = 0;
+        let mediaRecorder = null, audioChunks = [], playbackSpeeds = [1, 1.5, 2], speedIndex = 0;
+
+        function detectSubjectConfig(name) {
+            const n = name.trim().toLowerCase();
+            if (n.includes('فلسف') || n.includes('philo')) return { type: 'philo', label: 'منهجية المقالات الفلسفية', tabs: ['طرح المشكلة (المقدمة)', 'محاولة حل المشكلة (العرض والنقد)', 'حل المشكلة (الخاتمة)'] };
+            if (n.includes('تاريخ') || n.includes('جغرافيا') || n.includes('اجتماعيات') || n.includes('hist')) return { type: 'history', label: 'تاريخ وجغرافيا', tabs: ['عناصر الدرس والشرح', 'الشخصيات', 'المصطلحات والتواريخ', 'المقالات والوضعيات'] };
+            if (n.includes('شريع') || n.includes('اسلام') || n.includes('إسلام')) return { type: 'islamic', label: 'علوم إسلامية', tabs: ['عناصر الدرس والشرح', 'الشواهد (آيات وأحاديث وأحكامها)', 'التعريفات والمقارنات'] };
+            if (n.includes('فرنس') || n.includes('انجليز') || n.includes('إنجليز') || n.includes('اسبان') || n.includes('إسبان') || n.includes('المان') || n.includes('ألمان') || n.includes('ايطال') || n.includes('إيطال') || n.includes('لغ') || n.includes('francais') || n.includes('english')) return { type: 'lang', label: 'لغات أجنبية', tabs: ['القواعد (Grammar)', 'المصطلحات (Vocabulary)', 'الفقرات (Paragraphs)'] };
+            if (n.includes('رياضيات') || n.includes('فيزياء') || n.includes('math') || n.includes('phys')) return { type: 'math_phys', label: 'مادة علمية حسابية', tabs: ['ملخص القوانين والعلاقات', 'أفكار التمارين وطرق الحل', 'تنبيهات وأخطاء شائعة'] };
+            if (n.includes('علوم') || n.includes('طبيع') || n.includes('science')) return { type: 'science', label: 'علوم الطبيعة والحياة', tabs: ['شرح الآليات والمراحل', 'النصوص العلمية', 'المصطلحات العلمية'] };
+            if (n.includes('ادب') || n.includes('أدب') || n.includes('عربي')) return { type: 'arabic', label: 'أدب عربي', tabs: ['البناء الفكري والالتزام', 'البناء اللغوي والقواعد', 'التقويم النقدي'] };
+            if (n.includes('هندس') || n.includes('ميكانيك') || n.includes('كهرب') || n.includes('مدني') || n.includes('طرائق')) return { type: 'eng', label: 'تخصص هندسي وتقني', tabs: ['المبادئ والقواعد التقنية', 'القوانين والحسابات', 'ملاحظات التركيب والتطبيق'] };
+            if (n.includes('فنون') || n.includes('فن') || n.includes('art')) return { type: 'arts', label: 'شعبة الفنون', tabs: ['الجانب التاريخي والنظري', 'التقنيات والمصطلحات الفنية', 'التحليل والنقد الفني'] };
+            return { type: 'general', label: 'ملخص حر', tabs: ['الأفكار الأساسية والشرح بأسلوبك'] };
+        }
+
+        function saveData() { localStorage.setItem('bacSmartData', JSON.stringify(appData)); }
+
+        function saveStream() {
+            const val = document.getElementById('streamInput').value.trim();
+            if (!val) return;
+            appData.stream = val; saveData(); renderHome();
+        }
+
+        function addSubject() {
+            const input = document.getElementById('subjectInput');
+            const name = input.value.trim();
+            if (!name) return;
+            appData.subjects.push({ id: Date.now(), name, config: detectSubjectConfig(name), units: [] });
+            input.value = ''; saveData(); renderHome();
+        }
+
+        function deleteSubject(e, id) {
+            e.stopPropagation();
+            if (!confirm('هل أنت متأكدة من حذف هذه المادة وجميع وحداتها؟')) return;
+            appData.subjects = appData.subjects.filter(s => s.id !== id);
+            saveData(); renderHome();
+        }
+
+        function renderHome() {
+            document.getElementById('currentStreamDisplay').textContent = appData.stream || 'غير محددة';
+            const grid = document.getElementById('subjectsGrid');
+            grid.innerHTML = '';
+            appData.subjects.forEach(sub => {
+                const div = document.createElement('div');
+                div.className = 'subject-card';
+                div.onclick = () => openSubject(sub.id);
+                div.innerHTML = `<div class="between"><h4>${sub.name}</h4><button class="btn btn-danger" style="padding:0.25rem 0.5rem;" onclick="deleteSubject(event, ${sub.id})"><i data-lucide="trash-2"></i></button></div><div><span class="badge">${sub.config.label}</span><div style="font-size:0.8rem; color:var(--muted); margin-top:0.5rem;">عدد الوحدات: ${sub.units.length}</div></div>`;
+                grid.appendChild(div);
+            });
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function openSubject(id) {
+            currentSubjectId = id;
+            const sub = appData.subjects.find(s => s.id === id);
+            document.getElementById('homeView').style.display = 'none';
+            document.getElementById('unitView').style.display = 'none';
+            document.getElementById('subjectView').style.display = 'block';
+            document.getElementById('activeSubjectTitle').textContent = sub.name;
+            document.getElementById('activeSubjectBadge').textContent = sub.config.label;
+            renderUnits();
+        }
+
+        function addUnit() {
+            const input = document.getElementById('unitInput');
+            const title = input.value.trim();
+            if (!title) return;
+            const sub = appData.subjects.find(s => s.id === currentSubjectId);
+            sub.units.push({ id: Date.now(), title, philoType: 'جدلية', contents: {}, status: 'medium', audio: null, mmTitle: '', mmNodes: '' });
+            input.value = ''; saveData(); renderUnits();
+        }
+
+        function deleteUnit(e, id) {
+            e.stopPropagation();
+            if (!confirm('حذف هذه الوحدة؟')) return;
+            const sub = appData.subjects.find(s => s.id === currentSubjectId);
+            sub.units = sub.units.filter(u => u.id !== id);
+            saveData(); renderUnits();
+        }
+
+        function renderUnits() {
+            const sub = appData.subjects.find(s => s.id === currentSubjectId);
+            const grid = document.getElementById('unitsGrid');
+            grid.innerHTML = '';
+            sub.units.forEach(unit => {
+                const div = document.createElement('div');
+                div.className = 'subject-card';
+                div.onclick = () => openUnit(unit.id);
+                div.innerHTML = `<div class="between"><div class="flex-wrap"><span class="status-dot status-${unit.status || 'medium'}"></span><h4>${unit.title}</h4></div><button class="btn btn-danger" style="padding:0.25rem 0.5rem;" onclick="deleteUnit(event, ${unit.id})"><i data-lucide="trash-2"></i></button></div><small style="color:var(--muted); margin-top:0.6rem;">اضغط للدراسة والتحرير</small>`;
+                grid.appendChild(div);
+            });
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function openUnit(unitId) {
+            currentUnitId = unitId; activeTabIndex = 0;
+            const sub = appData.subjects.find(s => s.id === currentSubjectId);
+            const unit = sub.units.find(u => u.id === unitId);
+            document.getElementById('subjectView').style.display = 'none';
+            document.getElementById('unitView').style.display = 'block';
+            document.getElementById('printMeta').textContent = `${appData.stream ? appData.stream + ' | ' : ''}${sub.name}`;
+            document.getElementById('activeUnitTitle').textContent = unit.title;
+
+            const philoDiv = document.getElementById('philoOptions');
+            philoDiv.style.display = sub.config.type === 'philo' ? 'block' : 'none';
+            if (sub.config.type === 'philo') document.getElementById('philoType').value = unit.philoType || 'جدلية';
+
+            renderTabsAndContents();
+            updateStatusButtons(unit.status);
+
+            const audioContainer = document.getElementById('audioPlayerContainer');
+            const deleteAudioBtn = document.getElementById('deleteAudioBtn');
+            if (unit.audio) {
+                document.getElementById('audioPlayback').src = unit.audio;
+                audioContainer.style.display = 'flex'; deleteAudioBtn.style.display = 'inline-flex';
+            } else {
+                audioContainer.style.display = 'none'; deleteAudioBtn.style.display = 'none';
+            }
+
+            document.getElementById('mmTitleInput').value = unit.mmTitle || '';
+            document.getElementById('mmNodesInput').value = unit.mmNodes || '';
+            updateMindMap(false);
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderTabsAndContents() {
+            const sub = appData.subjects.find(s => s.id === currentSubjectId);
+            const unit = sub.units.find(u => u.id === currentUnitId);
+            const tabsContainer = document.getElementById('smartTabs');
+            const contentsContainer = document.getElementById('tabContents');
+            tabsContainer.innerHTML = ''; contentsContainer.innerHTML = '';
+
+            sub.config.tabs.forEach((tabName, index) => {
+                const btn = document.createElement('button');
+                btn.className = `tab-btn ${index === activeTabIndex ? 'active' : ''}`;
+                btn.textContent = tabName;
+                btn.onclick = () => { activeTabIndex = index; renderTabsAndContents(); };
+                tabsContainer.appendChild(btn);
+
+                const sectionDiv = document.createElement('div');
+                sectionDiv.className = 'print-section';
+                sectionDiv.style.display = index === activeTabIndex ? 'block' : 'none';
+                sectionDiv.innerHTML = `<h4>${tabName}</h4><textarea rows="8" placeholder="اكتب ملخصك وشرحك هنا بأسلوبك الخاص..." oninput="saveTabContent(${index}, this.value)">${unit.contents[index] || ''}</textarea>`;
+                contentsContainer.appendChild(sectionDiv);
+            });
+        }
+
+        function saveTabContent(index, value) {
+            const sub = appData.subjects.find(s => s.id === currentSubjectId);
+            sub.units.find(u => u.id === currentUnitId).contents[index] = value;
+            saveData();
+        }
+
+        function saveCurrentUnit() {
+            const sub = appData.subjects.find(s => s.id === currentSubjectId);
+            const unit = sub.units.find(u => u.id === currentUnitId);
+            if (sub.config.type === 'philo') unit.philoType = document.getElementById('philoType').value;
+            saveData();
+        }
+
+        function setStatus(status) {
+            const sub = appData.subjects.find(s => s.id === currentSubjectId);
+            sub.units.find(u => u.id === currentUnitId).status = status;
+            saveData(); updateStatusButtons(status);
+        }
+
+        function updateStatusButtons(status) {
+            ['hard', 'medium', 'easy'].forEach(s => {
+                const btn = document.getElementById(`btn-${s}`);
+                btn.style.borderColor = s === status ? 'var(--primary)' : 'var(--border)';
+                btn.style.background = s === status ? 'var(--primary-light)' : 'white';
+            });
+        }
+
+        function updateMindMap(shouldSave = true) {
+            const title = document.getElementById('mmTitleInput').value.trim();
+            const nodesRaw = document.getElementById('mmNodesInput').value;
+            const renderDiv = document.getElementById('mindMapRender');
+            if (shouldSave) {
+                const sub = appData.subjects.find(s => s.id === currentSubjectId);
+                const unit = sub.units.find(u => u.id === currentUnitId);
+                unit.mmTitle = title; unit.mmNodes = nodesRaw; saveData();
+            }
+            if (!title && !nodesRaw.trim()) { renderDiv.innerHTML = ''; return; }
+            const lines = nodesRaw.split('\n').map(l => l.trim()).filter(l => l !== '');
+            const branchesHtml = lines.map(line => `<div class="mm-node">${line}</div>`).join('');
+            renderDiv.innerHTML = `<div class="mindmap-tree"><div class="mm-root">${title || 'الفكرة الرئيسية'}</div>${lines.length ? `<div class="mm-branches">${branchesHtml}</div>` : ''}</div>`;
+        }
+
+        function toggleBlurMode() {
+            const area = document.getElementById('tabContents');
+            area.classList.toggle('blur-mode');
+            document.getElementById('blurToggleBtn').innerHTML = area.classList.contains('blur-mode') ? '<i data-lucide="eye"></i> إظهار الشرح' : '<i data-lucide="eye-off"></i> اختبر نفسك';
+            if (window.lucide) lucide.createIcons();
+        }
+
+        async function toggleRecording() {
+            const btn = document.getElementById('recordBtn');
+            if (!mediaRecorder || mediaRecorder.state === 'inactive') {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
+                    audioChunks = [];
+                    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                    mediaRecorder.onstop = () => {
+                        const reader = new FileReader();
+                        reader.readAsDataURL(new Blob(audioChunks, { type: 'audio/webm' }));
+                        reader.onloadend = () => {
+                            const sub = appData.subjects.find(s => s.id === currentSubjectId);
+                            sub.units.find(u => u.id === currentUnitId).audio = reader.result;
+                            saveData();
+                            document.getElementById('audioPlayback').src = reader.result;
+                            document.getElementById('audioPlayerContainer').style.display = 'flex';
+                            document.getElementById('deleteAudioBtn').style.display = 'inline-flex';
+                        };
+                    };
+                    mediaRecorder.start();
+                    btn.innerHTML = '<i data-lucide="square"></i> إيقاف وحفظ'; btn.classList.add('btn-danger');
+                    if (window.lucide) lucide.createIcons();
+                } catch (err) { alert('يرجى السماح بالوصول إلى الميكروفون للتسجيل.'); }
+            } else {
+                mediaRecorder.stop();
+                btn.innerHTML = '<i data-lucide="mic"></i> بدء التسجيل'; btn.classList.remove('btn-danger');
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        function deleteAudio() {
+            const sub = appData.subjects.find(s => s.id === currentSubjectId);
+            sub.units.find(u => u.id === currentUnitId).audio = null;
+            saveData();
+            document.getElementById('audioPlayerContainer').style.display = 'none';
+            document.getElementById('deleteAudioBtn').style.display = 'none';
+        }
+
+        function changeSpeed() {
+            speedIndex = (speedIndex + 1) % playbackSpeeds.length;
+            const speed = playbackSpeeds[speedIndex];
+            document.getElementById('audioPlayback').playbackRate = speed;
+            document.getElementById('speedBtn').textContent = `السرعة: ${speed}x`;
+        }
+
+        function goHome() {
+            document.getElementById('homeView').style.display = 'block';
+            document.getElementById('subjectView').style.display = 'none';
+            document.getElementById('unitView').style.display = 'none';
+            renderHome();
+        }
+
+        function backToSubject() { openSubject(currentSubjectId); }
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(e, id) { if (e.target.id === id) document.getElementById(id).style.display = 'none'; }
+
+        function exportData() {
+            const a = document.createElement('a');
+            a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData));
+            a.download = `BAC_Backup_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    appData = JSON.parse(e.target.result);
+                    saveData(); goHome(); alert('تم استيراد بياناتك بنجاح!');
+                } catch (err) { alert('ملف غير صالح.'); }
+            };
+            reader.readAsText(file);
+        }
+
+        renderHome();
+    </script>
+</body>
+</html>
